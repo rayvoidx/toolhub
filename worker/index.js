@@ -19,6 +19,20 @@ function assetFallback(pathname) {
   return null;
 }
 const SUNSET = { "hourly-to-salary": "hourly-to-salary-calc", "protein-calc": "protein-intake-calc", "binary-translator": "binary-text-conv" };
+const CMP_ORIGIN = "https://fundingchoicesmessages.google.com";
+const CONSENT_TAG = `<script async src="${CMP_ORIGIN}/i/pub-6324953789479730?ers=1"></script><script defer src="/js/publisher-privacy.js"></script>`;
+
+function consentPolicy(meta) {
+  const value = meta.getAttribute("content");
+  if (!value) return;
+  const updated = value.split(";").map((rule) => {
+    const sources = rule.trim().split(/\s+/);
+    if (["script-src", "frame-src", "connect-src"].includes(sources[0]) &&
+        !sources.includes(CMP_ORIGIN)) return rule.trimEnd() + " " + CMP_ORIGIN;
+    return rule;
+  });
+  meta.setAttribute("content", updated.join(";"));
+}
 function secure(res, request) {
   const h = new Headers(res.headers);
   for (const key in SEC_HEADERS) h.set(key, SEC_HEADERS[key]);
@@ -26,7 +40,18 @@ function secure(res, request) {
   if (url.searchParams.has("q") || url.searchParams.has("view") || url.searchParams.has("category")) h.set("x-robots-tag", "noindex, follow");
   if (/\/sw\.js$/.test(url.pathname) || /text\/html/.test(h.get("content-type") || "") || url.pathname === "/manifest.webmanifest") h.set("cache-control", "no-cache");
   if (url.pathname === "/manifest.webmanifest") h.set("content-type", "application/manifest+json; charset=utf-8");
-  return new Response(request.method === "HEAD" ? null : res.body, { status: res.status, statusText: res.statusText, headers: h });
+  const html = res.status === 200 && /text\/html/i.test(h.get("content-type") || "");
+  if (html) {
+    h.delete("etag");
+    h.delete("content-length");
+  }
+  const response = new Response(request.method === "HEAD" ? null : res.body, { status: res.status, statusText: res.statusText, headers: h });
+  if (html && request.method === "GET") {
+    return new HTMLRewriter().on('meta[http-equiv="Content-Security-Policy"]', { element: consentPolicy }).on("head", {
+      element(head) { head.append(CONSENT_TAG, { html: true }); },
+    }).transform(response);
+  }
+  return response;
 }
 export default {
   async fetch(request, env) {

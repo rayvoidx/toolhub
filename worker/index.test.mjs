@@ -4,6 +4,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
+// Capture Cloudflare's streaming rewrite handlers in Node. The live Worker uses HTMLRewriter.
+let handlers;
+globalThis.HTMLRewriter = class {
+  constructor() { handlers = new Map(); }
+  on(selector, handler) { handlers.set(selector, handler); return this; }
+  transform(response) { return response; }
+};
+
 const src = await readFile(new URL("./index.js", import.meta.url), "utf8");
 const worker = (await import("data:text/javascript," + encodeURIComponent(src))).default;
 
@@ -76,4 +84,19 @@ test("surviving tool is served, not redirected", async () => {
   const res = await get("/protein-intake-calc/");
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("location"), null);
+});
+
+
+test("publisher pages load Google's CMP and keep existing CSP restrictions", async () => {
+  const res = await get("/protein-intake-calc/");
+  assert.equal(res.status, 200);
+  let head = "";
+  handlers.get("head").element({ append(text) { head += text; } });
+  assert.match(head, /fundingchoicesmessages\.google\.com\/i\/pub-6324953789479730/);
+  let csp = "default-src 'self'; script-src 'self' 'sha256-abc'; frame-src 'self'; connect-src 'self'; object-src 'none'";
+  handlers.get('meta[http-equiv="Content-Security-Policy"]').element({
+    getAttribute() { return csp; }, setAttribute(name, value) { csp = value; },
+  });
+  assert.equal(csp.match(/https:\/\/fundingchoicesmessages\.google\.com/g).length, 3);
+  assert.ok(csp.includes("'sha256-abc'") && csp.includes("object-src 'none'"));
 });
