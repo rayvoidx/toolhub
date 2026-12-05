@@ -80,6 +80,39 @@ test("fallback never invents assets: unknown tool or other files still 404", asy
   }
 });
 
+test("plain-http visits get a 301 to the same https URL, and the https target does not redirect again", async () => {
+  for (const path of ["/protein-intake-calc/", "/protein-intake-calc/?lang=ko&x=1", "/", "/services/protein-intake-calc/"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const res = await worker.fetch(new Request("http://tool-hub.me" + path, { method }), env);
+      assert.equal(res.status, 301, `${method} http ${path}`);
+      const location = res.headers.get("location");
+      assert.equal(location, ORIGIN + path, `${method} http ${path} keeps path and query`);
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+      const next = await worker.fetch(new Request(location, { method }), env);
+      assert.ok(!(next.headers.get("location") || "").startsWith("http:"), `${location} must not send the visitor back to http`);
+    }
+  }
+  const served = await get("/protein-intake-calc/?lang=ko&x=1");
+  assert.equal(served.status, 200);
+  assert.equal(served.headers.get("location"), null);
+});
+
+test("http on a non-default port goes to the standard https port", async () => {
+  const res = await worker.fetch(new Request("http://tool-hub.me:8080/bmi-calc/?a=1"), env);
+  assert.equal(res.status, 301);
+  assert.equal(res.headers.get("location"), `${ORIGIN}/bmi-calc/?a=1`);
+});
+
+test("no http->https redirect when Cloudflare says the visitor already used https, or on local wrangler dev", async () => {
+  const proxied = await worker.fetch(new Request("http://tool-hub.me/protein-intake-calc/", { headers: { "cf-visitor": '{"scheme":"https"}' } }), env);
+  assert.equal(proxied.status, 200);
+  for (const host of ["localhost:8787", "127.0.0.1:8787", "[::1]:8787"]) {
+    const res = await worker.fetch(new Request(`http://${host}/protein-intake-calc/`), env);
+    assert.equal(res.status, 200, host);
+    assert.equal(res.headers.get("location"), null, host);
+  }
+});
+
 test("surviving tool is served, not redirected", async () => {
   const res = await get("/protein-intake-calc/");
   assert.equal(res.status, 200);
