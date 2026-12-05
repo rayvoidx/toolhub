@@ -51,6 +51,9 @@
 - 배포: 모노레포 rayvoidx/toolhub main push = Cloudflare Workers Builds 자동 배포 (docs/HOSTING.md)
 - 확인 방법: https://tool-hub.me/ 접속 → 도구 1회 실행 → 콘솔 에러 0 확인
 - 롤백: 직전 커밋으로 revert push
+- 색인 규칙 (2026-12-05, `worker/indexing.test.mjs` 가 CI 에서 강제): 홈과 카테고리 허브에는 색인 가능한(robots noindex 가 없는) 도구만 싣는다.
+  도구가 3개 미만인 허브는 `noindex, follow` 를 달고 sitemap 에서 빼며, 홈의 '전체 보기' 링크도 걷는다(그 도구 카드는 홈에 남긴다).
+  sitemap 에는 noindex 페이지를 넣지 않는다. 팩토리 생성기(홈 카드·카테고리 허브·sitemap)를 다시 돌린 뒤에도 이 테스트가 통과해야 배포한다.
 
 ## 6. 사건 파일
 <!-- 런칭 후 발생한 문제와 해결을 날짜와 함께 박제. "사고가 아키텍처를 만든다" -->
@@ -216,6 +219,12 @@
   (홈 1·도구 85·가이드 10·카테고리 10·문서 3). 검증: 정합 OK, 워커 20/20·앱 플랫폼 10/10·UI 선호 12/12, qa-runner 10/10, qa-deep 325/325, 로컬 wrangler dev·라이브 헤드리스 ko-KR
   (loan-calc 계산·length-conv 변환 동작, noindex 메타·AdSense 부재·사이트맵 부재, 홈·가이드·카테고리 콘솔 에러 0, 영어 유지, ads.txt 200). 팩토리 afbf5745, hub dce05dfe.
   tier 수동 조정은 JSON 에 `"override": true` 로 남기면 --classify 가 보존한다.
+
+- **2026-12-05 — AdSense 재심사 마감 손질: 얇은 허브 noindex·허브 문구·잘린 이름·Pocket 한국어 전용**: math-calculators(도구 1)·text-tools(2)를
+  random-generators 처럼 `noindex, follow`·sitemap 제외(111 → 109 URL)·홈 '전체 보기' 링크 제거. 색인 허브 7곳의 소개·FAQ·설명(cat-i18n 14언어 t/d)을 지금 싣는
+  도구만 말하도록 고치고 바뀐 cat-i18n 해시를 CSP 에 반영. 생성기가 44자에서 자른 도구 이름("…Weight Calcula" 등)을 각 도구 페이지 제목으로 복원(js/locales.js·
+  js/locales/*.js·홈·business-tools). Pocket 워크스페이스는 한국어 전용 UI 라 홈 CTA·쇼케이스·프로모를 `template[data-lang-only=ko]` 로 감싸고 js/i18n.js 가
+  한국어일 때만 꺼낸다(i18n.js 변경 → sw.js 캐시 버전 수동 갱신). 위 색인 규칙 테스트 추가. adsense_loader 는 승인 전까지 false 유지.
 
 ## 7. 연관 문서
 - [팩토리 파이프라인](../../docs/PIPELINE.md)
