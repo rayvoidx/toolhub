@@ -22,3 +22,5 @@ jobs:
         with:
           node-version: 24
       - run: node --test worker/*.test.mjs
+      # Pocket's calculation and saved-data tests need no install (src/core.mjs, src/charts.mjs import nothing).
+      - run: node --test mobile/toolhub/tests/core.test.mjs mobile/toolhub/tests/saved-data.test.mjs
