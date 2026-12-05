@@ -11,6 +11,8 @@
    - 언어 결정 우선순위: URL ?lang= → 언어 선택기가 저장한 선택(toolhub:lang-choice) → "en"
      2026-11-21: navigator.languages 자동 전환 폐기 — 사용자가 고를 때만 바꾼다(도구 템플릿 i18n.js 와 동일 규칙).
    - 언어 파일 로드 실패 시 영어를 유지하고 콘솔에 경고한다(조용한 실패 금지).
+   - 언어 전용 블록: <template data-lang-only="ko"> 의 내용은 그 언어일 때만 template 바로 뒤에 꺼내 붙이고,
+     다른 언어로 바뀌면 걷어낸다 (2026-12-05: 한국어 전용 Pocket 워크스페이스 홍보를 다른 언어 홈에서 숨김).
    ============================================================ */
 (function i18n() {
   "use strict";
@@ -96,8 +98,30 @@
     load(lang, function (ok) { if (request === renderRequest) render(ok ? lang : DEFAULT); });
   }
 
+  // 언어 전용 블록 동기화 — template 내용은 렌더·크롤 대상이 아니므로 해당 언어가 아니면 링크도 DOM 에 없다.
+  function syncLangOnly(lang) {
+    var tpls = document.querySelectorAll("template[data-lang-only]");
+    for (var i = 0; i < tpls.length; i++) {
+      var tpl = tpls[i];
+      if (!tpl.content) continue;
+      var want = (" " + tpl.getAttribute("data-lang-only") + " ").indexOf(" " + lang + " ") !== -1;
+      if (want && !tpl.__nodes) {
+        var frag = tpl.content.cloneNode(true);
+        tpl.__nodes = Array.prototype.slice.call(frag.childNodes);
+        tpl.parentNode.insertBefore(frag, tpl.nextSibling);
+      } else if (!want && tpl.__nodes) {
+        for (var j = 0; j < tpl.__nodes.length; j++) {
+          if (tpl.__nodes[j].parentNode) tpl.__nodes[j].parentNode.removeChild(tpl.__nodes[j]);
+        }
+        tpl.__nodes = null;
+      }
+    }
+  }
+
   function render(lang) {
     var i, el, key, val, els;
+
+    syncLangOnly(lang);
 
     // 텍스트 노드
     els = document.querySelectorAll("[data-i18n]");
