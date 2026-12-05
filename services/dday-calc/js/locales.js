@@ -794,7 +794,7 @@ window.I18N_LOCALES = {
     "tools.recent": "최근 사용",
     "sources.heading": "출처·더 읽을거리",
     "meta.title": "디데이 계산기 — 수능 디데이·기념일·마감일까지 며칠? D-day",
-    "meta.description": "날짜 선택 즉시 D-day·D+day를 카운트다운. 수능 디데이 프리셋 원클릭, 최대 10개 날짜 동시 트래킹. 광고 없는 깔끔한 무료 디데이 계산기.",
+    "meta.description": "날짜 선택 즉시 D-day·D+day를 카운트다운. 수능 디데이 프리셋 원클릭, 최대 10개 날짜 동시 트래킹. 깔끔한 무료 디데이 계산기.",
     "hero.lede": "목표일을 선택하면 바로 셉니다. 수능, 기념일, 마감일 — 뭐든.",
     "tool.name": "디데이 계산기",
     "tool.region": "디데이 계산기 도구",

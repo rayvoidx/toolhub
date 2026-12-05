@@ -32,7 +32,7 @@ window.I18N_LOCALES = {
     "footer.credit": "Created by rayv",
     "footer.coffee": "☕ Buy me a coffee",
     "meta.title": "Energy Converter — Joules, kcal, kWh & BTU in Seconds",
-    "meta.description": "Free online energy converter. Type one number and see it instantly in joules, kJ, calories, kcal, Wh, kWh, BTU and foot-pounds — all in your browser, no ads.",
+    "meta.description": "Free online energy converter. Type one number and see it instantly in joules, kJ, calories, kcal, Wh, kWh, BTU and foot-pounds — all in your browser.",
     "hero.lede": "Type an energy value once — see it instantly in joules, calories, kWh, BTU and more, kJ to calories included.",
     "tool.value.label": "Value",
     "tool.value.placeholder": "e.g. 1",

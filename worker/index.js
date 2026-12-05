@@ -33,6 +33,18 @@ function consentPolicy(meta) {
   });
   meta.setAttribute("content", updated.join(";"));
 }
+/* Plain-http visits reach this Worker with an http:// request.url (Cloudflare passes the visitor's scheme through on a
+   custom domain), so they are answered here with a 301 to https. The target is https:, which never redirects again;
+   cf-visitor saying the visitor already used https also skips it, and wrangler dev on http://localhost is left alone. */
+const LOCAL_DEV_HOST = /^(localhost|127\.0\.0\.1|\[::1\])$/;
+function httpsRedirect(request, url) {
+  if (url.protocol !== "http:" || LOCAL_DEV_HOST.test(url.hostname)) return null;
+  if (/"scheme"\s*:\s*"https"/.test(request.headers.get("cf-visitor") || "")) return null;
+  const target = new URL(url.href);
+  target.protocol = "https:";
+  target.port = "";
+  return Response.redirect(target.href, 301);
+}
 function secure(res, request) {
   const h = new Headers(res.headers);
   for (const key in SEC_HEADERS) h.set(key, SEC_HEADERS[key]);
@@ -56,6 +68,8 @@ function secure(res, request) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const toHttps = httpsRedirect(request, url);
+    if (toHttps) return secure(toHttps, request);
     if (request.method !== "GET" && request.method !== "HEAD") return secure(new Response("Method Not Allowed", { status: 405, headers: { allow: "GET, HEAD" } }), request);
     let decoded;
     try { decoded = decodeURIComponent(url.pathname); } catch { return secure(new Response("Bad Request", { status: 400 }), request); }
